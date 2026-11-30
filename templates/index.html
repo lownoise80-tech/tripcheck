@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TripCheck — что нужно для поездки</title>
+<style>
+body{font-family:Arial,sans-serif;background:#f5f7fb;margin:0;padding:24px}
+.card{max-width:720px;margin:auto;background:#fff;padding:28px;border-radius:16px;box-shadow:0 8px 30px rgba(0,0,0,.08)}
+h1{font-size:28px;margin:0 0 8px}
+.lead{color:#555;margin-top:0}
+label{display:block;margin:14px 0 6px;font-weight:bold}
+input,select{width:100%;padding:10px;border:1px solid #ddd;border-radius:8px;box-sizing:border-box}
+button{margin-top:20px;width:100%;padding:14px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:16px;cursor:pointer}
+.result{margin-top:24px;display:none}
+.item{padding:12px;border-left:4px solid #2563eb;background:#f8fafc;margin-bottom:10px;border-radius:6px}
+.high{border-color:#dc2626}
+.medium{border-color:#f59e0b}
+.pay{background:#16a34a}
+.note{font-size:12px;color:#777;margin-top:16px}
+@media print{.noprint{display:none}}
+</style>
+</head>
+<body>
+<div class="card">
+<div class="noprint">
+<h1>Проверь, что тебе нужно для поездки</h1>
+<p class="lead">Введите детали поездки и получите персональный чек-лист: виза, страховка, деньги, документы, здоровье.</p>
+
+<label>Страна назначения</label>
+<select id="country">
+<option value="thailand">Таиланд</option>
+<option value="turkey">Турция</option>
+<option value="uae">ОАЭ</option>
+<option value="schengen">Страны Шенгена</option>
+</select>
+
+<label>Цель поездки</label>
+<select id="purpose">
+<option value="tourism">Туризм</option>
+<option value="business">Бизнес</option>
+<option value="study">Учёба</option>
+<option value="work">Работа</option>
+<option value="transit">Транзит</option>
+</select>
+
+<label>Дата вылета</label>
+<input type="date" id="departure">
+
+<label>Дата возвращения</label>
+<input type="date" id="return_date">
+
+<label>Едете с детьми?</label>
+<select id="has_kids">
+<option value="no">Нет</option>
+<option value="yes">Да</option>
+</select>
+
+<button onclick="check()">Получить чек-лист</button>
+</div>
+
+<div id="result" class="result">
+<h2 id="title"></h2>
+<div id="items"></div>
+<button class="pay noprint" onclick="window.print()">Сохранить как PDF</button>
+<p class="note">Информационный сервис. Не заменяет консультацию консульства, авиакомпании или врача.</p>
+</div>
+</div>
+
+<script>
+async function check() {
+  const ids = ["country", "purpose", "departure", "return_date", "has_kids"];
+  const payload = {};
+  ids.forEach(function (id) { payload[id] = document.getElementById(id).value; });
+
+  const response = await fetch("/api/check", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(payload)
+  });
+  const data = await response.json();
+
+  if (data.error) { alert(data.error); return; }
+
+  document.getElementById("title").innerText = "Чек-лист: " + data.country;
+  const box = document.getElementById("items");
+  box.innerHTML = "";
+  data.items.forEach(function (item) {
+    const div = document.createElement("div");
+    div.className = "item " + item.priority;
+    div.innerHTML = "<b>" + item.category + ":</b> " + item.task;
+    box.appendChild(div);
+  });
+  document.getElementById("result").style.display = "block";
+}
+</script>
+</body>
+</html>
